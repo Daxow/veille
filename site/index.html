@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <script>if (/^((?!chrome|chromium|crios|fxios|android).)*safari/i.test(navigator.userAgent)) document.documentElement.classList.add("safari");
+    try { const d = location.hash === "#ia" ? "ia" : location.hash === "#cyber" ? "cyber" : JSON.parse(localStorage.getItem("vc:domain")); document.documentElement.dataset.dom = d === "ia" ? "ia" : "cyber"; } catch {}
+    document.documentElement.classList.add("boot");
+    // au rechargement, retour en haut : le fil change à chaque mise à jour et les animations d'entrée partent du haut
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    try { if (JSON.parse(localStorage.getItem("vc:blur")) !== false) document.documentElement.classList.add("blur"); } catch { document.documentElement.classList.add("blur"); } // flou activé tant que l'utilisateur ne l'a pas coupé
+    try { const b = JSON.parse(localStorage.getItem("vc:bgUrl")); if (b) { const r = document.documentElement.style; r.setProperty("--bg-url", `url("${b[0]}")`); r.setProperty("--bg-url-m", `url("${b[1]}")`); } } catch {}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Veille</title>
+  <meta name="description" content="Veille personnelle cybersécurité et intelligence artificielle, sources françaises et anglaises vérifiées">
+  <meta name="theme-color" content="#0e0e0f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon-32.png?v=149" sizes="32x32" type="image/png">
+  <link rel="icon" href="favicon-48.png?v=149" sizes="48x48" type="image/png">
+  <link rel="icon" href="favicon-64.png?v=149" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=149">
+</head>
+<body>
+  <div class="app">
+    <aside class="side lg" id="side">
+      <div class="side-top">
+      <div class="brand">
+        <img class="logo" src="logo.png?v=149" alt="" width="28" height="28">
+        <strong class="brand-name">Veille</strong>
+      </div>
+      <div class="switch" role="tablist" aria-label="Choisir la veille">
+        <button data-domain="cyber" role="tab">Cyber</button>
+        <button data-domain="ia" role="tab">IA</button>
+      </div>
+
+      <nav class="group" id="views" aria-label="Vues">
+        <button data-view="une"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h10A1.5 1.5 0 0 1 17 5.5V19a1 1 0 0 0 2 0V9h.5A1.5 1.5 0 0 1 21 10.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 8h5M8 12h5M8 16h5"/></svg>À la une</button>
+        <button data-view="tout"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" stroke-width="2.6"/></svg>Tout le fil</button>
+        <button data-view="favoris"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Favoris <span class="n" id="favCount"></span></button>
+      </nav>
+      <script>/* états actifs posés tout de suite (avant les données) pour éviter un clignotement au chargement */
+        (() => { const g = (k) => { try { return JSON.parse(localStorage.getItem("vc:" + k)); } catch { return null; } };
+          const v = ["une", "tout", "favoris"].includes(g("view")) ? g("view") : "une";
+          document.querySelectorAll('#views button').forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+          document.querySelectorAll('.switch button').forEach((b) => b.classList.toggle("active", b.dataset.domain === document.documentElement.dataset.dom)); })();</script>
+
+      </div>
+      <div class="side-scroll">
+      <nav class="group" id="cats" aria-label="Catégories"></nav>
+
+      <details class="group filters wait" id="filtersBox">
+        <summary><span class="sum"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Filtres</span> <span class="on" id="filtersOn"></span></summary>
+        <div class="inner">
+        <div class="field"><span class="flabel">Période</span>
+          <select id="period" class="sr">
+            <option value="1">24 h</option><option value="3">3 j</option><option value="7" selected>7 j</option><option value="30">30 j</option>
+          </select></div>
+        <div class="field"><span class="flabel">Importance</span>
+          <select id="sev" class="sr">
+            <option value="0">Toutes</option><option value="1">Majeures</option><option value="3">Critiques</option>
+          </select></div>
+        <div class="field"><span class="flabel">Langue</span>
+          <select id="lang" class="sr">
+            <option value="">FR + EN</option><option value="fr">FR</option><option value="en">EN</option>
+          </select></div>
+        <label class="toggle"><span>Sources sûres</span><input type="checkbox" id="trusted"></label>
+        <label class="toggle"><span>Masquer les lus</span><input type="checkbox" id="hideRead"></label>
+        <div class="factions">
+          <button id="reset" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Réinitialiser</button>
+        </div>
+        </div>
+      </details>
+      </div>
+      <nav class="group side-foot" aria-label="Sources">
+        <button id="sourcesBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></svg>Sources <span class="n" id="srcCount"></span></button>
+      </nav>
+    </aside>
+
+    <div class="page">
+      <header class="bar">
+        <button class="menu" id="menuBtn" aria-label="Menu">☰</button>
+        <div class="switch mswitch lg" role="tablist" aria-label="Choisir la veille">
+          <button data-domain="cyber" role="tab">Cyber</button>
+          <button data-domain="ia" role="tab">IA</button>
+        </div>
+        <script>document.querySelectorAll('.mswitch button').forEach((b) => b.classList.toggle("active", b.dataset.domain === document.documentElement.dataset.dom));</script>
+        <div class="search lg">
+          <input id="q" type="search" placeholder="Rechercher un produit, une CVE, un groupe…" autocomplete="off" enterkeyhint="search">
+          <script>if (document.documentElement.dataset.dom === "ia") document.getElementById("q").placeholder = "Rechercher un modèle, une entreprise, un sujet…";</script>
+          <button id="qGo" class="qgo" type="button" aria-label="Rechercher"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+        </div>
+        <div class="bgpick lg" aria-label="Fond d'écran"><button id="bgPrev" class="bgnav" type="button" aria-label="Fond précédent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></button><button id="bgNext" class="bgnav" type="button" aria-label="Fond suivant"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button><span class="bgsep" aria-hidden="true"></span><button id="bgBlur" class="bgnav" type="button" aria-pressed="false" aria-label="Flou du fond" title="Flou du fond"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="drop" d="M12 3.2c3.2 3.7 5.6 6.9 5.6 10.1a5.6 5.6 0 0 1-11.2 0c0-3.2 2.4-6.4 5.6-10.1Z"/><path class="slash" pathLength="1" d="M4.5 4.5 19.5 19.5"/></svg></button></div>
+        <button id="markAll" class="ghost lg">Tout marquer lu</button>
+      </header>
+
+      <div class="cols">
+        <main class="feed">
+          <section class="overview">
+            <div class="headline">
+              <p class="clockline"><span class="clock" id="clock" aria-label="Heure actuelle">&nbsp;</span><span class="updated" id="updated">&nbsp;</span></p>
+              <h1 id="today">&nbsp;</h1>
+              <script>(() => { const n = new Date(), d = n.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+                document.getElementById("today").innerHTML = d.charAt(0).toUpperCase() + d.slice(1) + ' <span class="year">' + n.getFullYear() + "</span>";
+                document.getElementById("clock").textContent = n.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }); })();</script>
+            </div>
+          </section>
+
+          <nav class="mcats" id="mcats" aria-label="Catégories"></nav>
+          <div class="listhead wait">
+            <h2 id="listTitle">À la une</h2>
+            <span id="listCount" class="muted"></span>
+          </div>
+          <div id="list" aria-live="polite" aria-busy="true"></div>
+          <nav class="pager" id="pager" aria-label="Pages" hidden></nav>
+        </main>
+
+        <aside class="rail">
+          <div class="dist" id="dist"></div>
+          <section class="panel lg" id="brief"></section>
+          <section class="panel lg" id="kev"></section>
+        </aside>
+        <!--PRE-->
+        <script>
+        // Page pré-remplie au déploiement (collector/prerender.mjs) : on pose la bonne version (veille, vue) avant le premier
+        // affichage, on y applique l'état de cet appareil (lus, favoris, nouveautés, heures), puis les animations d'entrée démarrent.
+        (() => { try {
+          const el = document.getElementById("pre"); if (!el) return;
+          const get = (k, d) => { try { return JSON.parse(localStorage.getItem("vc:" + k)) ?? d; } catch { return d; } };
+          const dom = document.documentElement.dataset.dom, view = get("view", "une"), f = get("filters", {});
+          const plain = (!f.period || f.period === "7") && (!f.sev || f.sev === "0") && !f.lang && !f.trusted && !f.hideRead;
+          const cat = get("cat_" + dom, null), full = plain && !cat && ["une", "tout"].includes(view);
+          const P = JSON.parse(el.textContent), D = P[dom]; if (!D) return;
+          const S = D[["une", "tout"].includes(view) ? view : "une"]; if (!S) return;
+          const $ = (id) => document.getElementById(id), html = document.documentElement;
+          const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          // modules de droite : identiques quels que soient la vue, la catégorie et les filtres, donc toujours posés ici
+          for (const id of ["dist", "brief", "kev"]) $(id).innerHTML = S[id];
+          for (const b of $("dist").querySelectorAll(".drow")) b.classList.toggle("active", b.dataset.cat === cat);
+          let at = () => 0;
+          const railIn = () => { // cadres puis lignes une par une (même règle que railEnter dans app.js)
+            if (reduced) return;
+            const RR = "#dist > *, #brief > *, #kev > h3, #kev .rank, #kev .chips", mods = ["dist", "brief", "kev"].map($);
+            for (const e of [mods[1], mods[2], ...document.querySelectorAll(RR)]) e.style.setProperty("--d", Math.round(at(e.getBoundingClientRect().top)) + "ms");
+            for (const m of mods) { let prev = m.id === "dist" ? -Infinity : parseFloat(m.style.getPropertyValue("--d")) - 30;
+              for (const e of m.querySelectorAll(RR)) { const d = Math.max(parseFloat(e.style.getPropertyValue("--d")) || 0, prev + 30); e.style.setProperty("--d", Math.round(d) + "ms"); prev = d; } }
+            for (const m of mods) m.classList.add("grow", "enter");
+          };
+          window.__preAt = performance.now();
+          if (!full) { html.classList.add("prerail"); railIn(); return; } // le fil, lui, attend les données
+          for (const id of ["cats", "listTitle", "listCount", "list"]) $(id).innerHTML = S[id];
+          const pg = $("pager"); pg.innerHTML = S.pager; pg.hidden = !S.pages || S.pages < 2; if (S.pages) pg.dataset.n = S.pages;
+          // heures relatives et jours recalculés pour maintenant
+          const ago = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 6e4);
+            return m < 60 ? `il y a ${Math.max(m, 1)} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); };
+          const day = (iso) => { const d = new Date(iso), t = new Date(), k = Math.round((new Date(t.toDateString()) - new Date(d.toDateString())) / 864e5);
+            return k === 0 ? "Aujourd'hui" : k === 1 ? "Hier" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); };
+          $("updated").textContent = "Mise à jour " + ago(P.generated);
+          const read = new Set(get("read", [])), favs = get("favs", {}), prev = get("lastVisit", null);
+          for (const a of $("list").querySelectorAll(".item")) {
+            const id = a.dataset.id;
+            if (read.has(id)) { a.classList.add("read"); const m = a.querySelector(".mark"); m.title = "Marquer non lu"; m.querySelector("svg").innerHTML = '<circle cx="12" cy="12" r="6"/>'; }
+            if (favs[id]) a.querySelector(".fav").classList.add("on");
+            if (prev && a.dataset.fs > prev && !read.has(id)) a.querySelector(".title").insertAdjacentHTML("afterbegin", '<span class="unread" title="Nouveau"></span>');
+          }
+          for (const t of $("list").querySelectorAll("[data-t]")) t.textContent = t.matches(".day") ? day(t.dataset.t) : ago(t.dataset.t);
+          $("favCount").textContent = Object.keys(favs).length || "";
+          // animations d'entrée (mêmes règles que growBars et catsEnter dans app.js)
+          html.classList.add("pre");
+          if (reduced) { $("filtersBox").classList.remove("wait"); document.querySelector(".listhead").classList.remove("wait"); return; }
+          const items = [...$("list").children]; items.forEach((e, i) => e.style.setProperty("--i", Math.min(i, 10)));
+          $("list").classList.add("grow");
+          const lh = document.querySelector(".listhead"); lh.classList.remove("wait"); lh.classList.add("reveal"); $("updated").classList.add("reveal");
+          const pts = items.slice(0, 11).map((e, i) => [e.getBoundingClientRect().top, i * 42]);
+          at = (y) => { if (pts.length < 2 || y <= pts[0][0]) return 0;
+            for (let k = 1; k < pts.length; k++) if (y <= pts[k][0]) { const [y0, d0] = pts[k - 1], [y1, d1] = pts[k]; return d0 + (d1 - d0) * (y - y0) / Math.max(1, y1 - y0); }
+            const [y0, d0] = pts[pts.length - 2], [y1, d1] = pts[pts.length - 1]; return d1 + (d1 - d0) * (y - y1) / Math.max(1, y1 - y0); };
+          const fb = $("filtersBox"); fb.classList.remove("wait");
+          for (const e of [...$("cats").children, fb]) e.style.setProperty("--d", Math.round(at(e.getBoundingClientRect().top)) + "ms");
+          $("cats").classList.add("enter"); fb.classList.add("enter");
+          railIn();
+        } catch (e) {} })();
+        </script>
+      </div>
+    </div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <dialog id="sourcesDlg">
+    <form method="dialog"><button class="close" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+    <h2 tabindex="-1" autofocus>État des sources</h2>
+    <p class="muted">Fiabilité de base : 4 pour une source officielle, 3 pour un média spécialisé ou une équipe de recherche, 2 pour un média généraliste filtré. Une actualité gagne un point si plusieurs sources la recoupent, et un autre si une source officielle ou le catalogue CISA des failles exploitées la confirme.</p>
+    <div id="sourcesList" class="scroll"></div>
+  </dialog>
+
+  <script src="app.js?v=149"></script>
+  <script src="lg.js?v=149"></script>
+</body>
+</html>
